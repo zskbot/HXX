@@ -2,6 +2,9 @@
   "name": "hxx-com",
   "private": true,
   "type": "module",
+  "scripts": {
+    "build:cloudflare": "node scripts/build-cloudflare-pages.mjs"
+  },
   "dependencies": {
     "@vercel/functions": "3.12.2"
   }
