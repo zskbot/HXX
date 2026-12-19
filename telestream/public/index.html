@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TeleStream · Thư viện video</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="/" class="brand"><b>▶</b>Tele<span>Stream</span></a>
+        <label class="search"
+          ><img src="/icons/search.svg" alt="" /><input
+            type="search"
+            id="search"
+            aria-label="Tìm video"
+            placeholder="Tìm kiếm video..."
+          /><kbd>/</kbd></label
+        >
+        <button id="docs"><img src="/icons/code-xml.svg" alt="" />API</button>
+        <button id="admin">
+          <img src="/icons/shield-user.svg" alt="" />Quản trị
+        </button>
+      </nav>
+    </header>
+    <main>
+      <section id="hero" hidden></section>
+      <div class="shelves" aria-label="Bộ sưu tập">
+        <button class="selected">
+          <img src="/icons/compass.svg" alt="" />Khám phá
+        </button>
+        <button><img src="/icons/heart.svg" alt="" />Yêu thích</button>
+        <button><img src="/icons/bookmark.svg" alt="" />Xem sau</button>
+        <button><img src="/icons/history.svg" alt="" />Lịch sử</button>
+      </div>
+      <div class="line">
+        <h2>Thư viện video</h2>
+        <small id="count"></small>
+        <label class="sort"
+          ><img src="/icons/arrow-down-wide-narrow.svg" alt="" /><select
+            id="sort"
+            aria-label="Sắp xếp"
+          >
+            <option>Mới nhất</option>
+            <option>Cũ nhất</option>
+            <option>Tên A–Z</option>
+            <option>Xem nhiều</option>
+          </select></label
+        >
+      </div>
+      <div id="filters"></div>
+      <section id="grid">Đang tải video…</section>
+      <footer></footer>
+    </main>
+    <dialog>
+      <button aria-label="Đóng" id="close">
+        <img src="/icons/x.svg" alt="" />
+      </button>
+      <article></article>
+      <p id="message" role="status"></p>
+    </dialog>
+  </body>
+</html>

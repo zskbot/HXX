@@ -1,0 +1,46 @@
+TeleStream · Hướng dẫn do CodeRabbit tạo
+
+Cần Node.js 24. Trong thư mục telestream chạy npm ci, sau đó npm test.
+Thử trên máy cá nhân: node server.js --demo
+Mở http://localhost:4173 và chọn Quản trị → Vào quản trị.
+Chế độ demo cho phép mọi người có quyền truy cập vào máy chủ sửa dữ liệu tạm
+chung trong RAM. Không dùng chế độ này cho dữ liệu thật hoặc dịch vụ công khai.
+
+Chạy với dữ liệu được lưu lại:
+- Đặt TELESTREAM_PASSWORD bằng trình quản lý biến môi trường. Chạy npm start.
+- Hoặc tạo tệp .env riêng chỉ cho chủ máy đọc và chạy node --env-file=.env server.js.
+- Trình duyệt lưu yêu thích, xem sau và lịch sử. Máy chủ lưu video, bản nháp,
+  lượt xem, quy tắc và lựa chọn AI trong library.sqlite. Sao lưu khi đã tắt máy chủ.
+- Phiên quản trị dùng cookie, hết hạn sau một giờ hoặc khi khởi động lại.
+- Không đưa .env, khóa hoặc cơ sở dữ liệu lên Git. Chỉ thử nghiệm nội bộ.
+
+Telegram: cấu hình TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET (chuỗi ngẫu nhiên
+gồm chữ, số, gạch dưới hoặc gạch ngang), TELEGRAM_CHAT_ID (ID kênh/chat được phép)
+và PUBLIC_URL (địa chỉ gốc HTTPS công khai, không kèm đường dẫn).
+Sau khi khởi động lại chọn Quản trị → Telegram → Kết nối webhook.
+Webhook: POST /api/telegram/webhook. Mỗi cập nhật hợp lệ tạo bản nháp; nhận
+video MP4 tối đa 20 MiB hoặc tin nhắn chỉ có liên kết MP4 HTTPS trực tiếp.
+Bản nháp cần được đánh dấu Công khai và Lưu để xuất hiện trong thư viện.
+Trong nhóm, mọi người có thể gửi tin mà bot nhận được nên chỉ dùng kênh tin cậy.
+
+Tiêu đề: mặc định dùng tên tệp. Có thể cấu hình OPENAI_API_KEY hoặc GEMINI_API_KEY
+và tùy chọn OPENAI_MODEL hoặc GEMINI_MODEL. Chọn nhà cung cấp trong Quản trị → AI.
+Gợi ý dựa trên tên tệp hoặc chú thích, không phân tích nội dung hình ảnh.
+Quy tắc ưu tiên từ khóa dài nhất, bỏ qua dấu và chữ hoa.
+Liên kết MP4 được phát từ máy chủ nguồn. Chỉ dùng URL có thể chia sẻ công khai;
+khả năng phát và tua phụ thuộc máy chủ nguồn và codec trình duyệt.
+
+API công khai:
+GET /api/videos · GET /api/videos/:id · GET /api/stats
+GET hoặc HEAD /api/videos/:id/stream (hỗ trợ Range cho tệp nội bộ; chuyển hướng 307 với URL ngoài)
+POST /api/videos/:id/view · GET /embed/:id · GET /?v=:id
+GET /api/session · POST /api/login · POST /api/admin/logout
+Quản trị: GET/POST /api/admin/videos và /api/admin/rules, PUT/DELETE với /:id.
+POST /api/admin/preview · POST /api/admin/upload?title=... (video/mp4)
+GET/PUT /api/admin/ai · GET/PUT /api/admin/bot
+Khi thay đổi dữ liệu từ giao diện, gửi X-TeleStream: 1 và cookie cùng nguồn.
+Webhook dùng tiêu đề X-Telegram-Bot-Api-Secret-Token riêng.
+Thư viện trống khi cài mới. Chọn Quản trị → Tải MP4 hoặc Thêm link.
+Điền URL ảnh bìa HTTPS (.jpg, .jpeg, .png, .webp hoặc .avif), hoặc bỏ trống
+để trình duyệt hiển thị một khung hình lấy trực tiếp từ video.
+Đánh dấu Công khai và Lưu để hiển thị trong thư viện.
