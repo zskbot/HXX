@@ -20,4 +20,12 @@ test("detects HLS with query strings", () => {
   assert.equal(isHlsUrl("https://cdn.example/video.m3u8?token=x"), true);
   assert.equal(isHlsUrl("https://cdn.example/video.mp4"), false);
 });
+
+test("keeps dollar signs on both sides of the episode separator", () => {
+  const url = "https://cdn.example/video.m3u8?token=a$b";
+  const [line] = parsePlayUrls(`Part $1$${url}#${url}`);
+  assert.deepEqual(line.episodes.map(({ name, url }) => [name, url]), [
+    ["Part $1", url],
+    ["第 2 集", url],
+  ]);
 });

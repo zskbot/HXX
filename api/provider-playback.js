@@ -13,6 +13,9 @@ export default async function handler(req, res) {
     return res.status(403).json({ success: false, code: "STREAMING_RIGHTS_PENDING", playbackAvailable: false,
       message: "Video chưa có đủ hồ sơ quyền phát trực tuyến." });
   }
+  if (!providerStatus.configured) {
+    return res.status(503).json({ success: false, code: "PROVIDER_NOT_CONFIGURED", playbackAvailable: false });
+  }
   const endpoint = process.env[spec.envKey];
   const url = new URL(endpoint);
   url.searchParams.set("ac", "detail");
