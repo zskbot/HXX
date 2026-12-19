@@ -1,8 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { Script } from "node:vm";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const adminMigration = await readFile(new URL(
+  "../supabase/migrations/20261213093413_sync_admin_authorization_to_app_metadata.sql", import.meta.url,
+), "utf8");
+const playbackMigration = await readFile(new URL(
+  "../supabase/migrations/20261213093511_route_approved_catalog_playback_through_edge_function.sql", import.meta.url,
+), "utf8");
+
+test("the homepage catalog and player script parses", () => {
+  const inline = [...html.matchAll(/<script\b[^>]*>(.*?)<\/script>/gs)]
+    .map(match => match[1]).find(script => script.includes("const SUPABASE_URL"));
+  assert.ok(inline);
+  assert.doesNotThrow(() => new Script(inline, { filename: "index.html" }));
+});
 
 test("HXX homepage reads the approved Supabase catalog", () => {
   assert.match(html, /hxx_search_catalog/);
