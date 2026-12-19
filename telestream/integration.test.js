@@ -11,7 +11,8 @@ test("publishing and integrations", async (t) => {
   const config = {
     TELEGRAM_BOT_TOKEN: key,
     TELEGRAM_WEBHOOK_SECRET: key,
-    TELEGRAM_CHAT_ID: "123",
+    TELEGRAM_CHAT_IDS: "123, -1009000000001, 123",
+    TELEGRAM_CHAT_ID: "9",
     PUBLIC_URL: "https://example.org",
     OPENAI_API_KEY: key,
     GEMINI_API_KEY: key,
@@ -122,7 +123,12 @@ test("publishing and integrations", async (t) => {
   await t.test("Telegram connect, status and disconnect", async () => {
     for (const connected of [true, false])
       await send("admin/bot", "PUT", { connected }, 204);
-    assert.equal((await send("admin/bot")).connected, true);
+    assert.deepEqual(await send("admin/bot"), {
+      configured: true,
+      connected: true,
+      pending: 2,
+      allowedChats: 2,
+    });
     assert.deepEqual(calls.slice(-3), [
       "setWebhook",
       "deleteWebhook",
@@ -139,23 +145,27 @@ test("publishing and integrations", async (t) => {
     },
   };
   await t.test(
-    "authenticated updates, allowed chat, drafts and deduplication",
+    "only allowlisted groups and channels can create drafts",
     async () => {
       await send(hook, "POST", update, 403);
       await send(
         hook,
         "POST",
-        { update_id: 2, message: { chat: { id: 9 }, text: src } },
+        { update_id: 2, message: { ...update.message, chat: { id: 9 } } },
         204,
         headers,
       );
+      assert.equal(calls.includes("getFile"), false);
       await Promise.all(
         [1, 2].map(() => send(hook, "POST", update, 204, headers)),
       );
       await send(
         hook,
         "POST",
-        { update_id: 3, channel_post: { chat: { id: 123 }, text: src } },
+        {
+          update_id: 3,
+          channel_post: { chat: { id: -1009000000001 }, text: src },
+        },
         204,
         headers,
       );
@@ -196,4 +206,63 @@ test("publishing and integrations", async (t) => {
       assert.equal((await fetch(url)).status, 404);
     },
   );
+  await t.test("MP4 links stay private until publication", async () => {
+    const link = (await send("admin/videos")).find((v) => v.src === src);
+    const playback = origin + "/api/videos/" + link.id + "/stream";
+    assert.equal((await fetch(playback, { redirect: "manual" })).status, 404);
+    await send(
+      "admin/videos/" + link.id,
+      "PUT",
+      { ...link, published: true },
+      204,
+    );
+    const response = await fetch(playback, { redirect: "manual" });
+    assert.equal(response.status, 307);
+    assert.equal(response.headers.get("location"), src);
+    await send(
+      "admin/videos/" + link.id,
+      "PUT",
+      { ...link, published: false },
+      204,
+    );
+  });
+});
+
+test("Telegram chat configuration preserves legacy access and rejects invalid lists", async (t) => {
+  for (const [name, list, status] of [
+    ["legacy chat ID", undefined, 204],
+    ["empty list", "", 403],
+    ["partly invalid list", "123,@channel", 403],
+  ]) {
+    await t.test(name, async (t) => {
+      const key = randomUUID();
+      const server = createApp(":memory:", key, {
+        TELEGRAM_BOT_TOKEN: key,
+        TELEGRAM_WEBHOOK_SECRET: key,
+        TELEGRAM_CHAT_ID: "123",
+        TELEGRAM_CHAT_IDS: list,
+        PUBLIC_URL: "https://example.org",
+      }).listen(0, "127.0.0.1");
+      await new Promise((resolve) => server.once("listening", resolve));
+      t.after(() => server.close());
+      const response = await fetch(
+        `http://127.0.0.1:${server.address().port}/api/telegram/webhook`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Telegram-Bot-Api-Secret-Token": key,
+          },
+          body: JSON.stringify({
+            update_id: 1,
+            message: {
+              chat: { id: 123 },
+              text: "https://example.org/video.mp4",
+            },
+          }),
+        },
+      );
+      assert.equal(response.status, status);
+    });
+  }
 });

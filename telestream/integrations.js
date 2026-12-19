@@ -171,10 +171,20 @@ export function integrations(db, config, request) {
   );
   const token = config.TELEGRAM_BOT_TOKEN,
     secret = config.TELEGRAM_WEBHOOK_SECRET;
+  const chatIds = (config.TELEGRAM_CHAT_IDS ?? config.TELEGRAM_CHAT_ID ?? "")
+    .split(",")
+    .map((id) => id.trim());
+  const allowedChats = new Set(
+    chatIds.every(
+      (id) => /^-?[1-9][0-9]*$/.test(id) && Number.isSafeInteger(Number(id)),
+    )
+      ? chatIds
+      : [],
+  );
   const ready = !!(
     token &&
     secret &&
-    config.TELEGRAM_CHAT_ID &&
+    allowedChats.size &&
     /^https:\/\//.test(config.PUBLIC_URL)
   );
   const endpoint =
@@ -194,6 +204,7 @@ export function integrations(db, config, request) {
       configured: true,
       connected: info.url === endpoint,
       pending: info.pending_update_count,
+      allowedChats: allowedChats.size,
     });
   });
   admin.put("/bot", async (req, res) => {
@@ -235,7 +246,7 @@ export function integrations(db, config, request) {
     const msg = message || channel_post;
     if (!Number.isSafeInteger(id)) return res.sendStatus(400);
     if (
-      String(msg?.chat?.id) !== config.TELEGRAM_CHAT_ID ||
+      !allowedChats.has(String(msg?.chat?.id)) ||
       db.prepare("SELECT id FROM updates WHERE id=?").get(id)
     )
       return res.sendStatus(204);

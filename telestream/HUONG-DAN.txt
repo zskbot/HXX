@@ -15,12 +15,20 @@ Chạy với dữ liệu được lưu lại:
 - Không đưa .env, khóa hoặc cơ sở dữ liệu lên Git. Chỉ thử nghiệm nội bộ.
 
 Telegram: cấu hình TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET (chuỗi ngẫu nhiên
-gồm chữ, số, gạch dưới hoặc gạch ngang), TELEGRAM_CHAT_ID (ID kênh/chat được phép)
-và PUBLIC_URL (địa chỉ gốc HTTPS công khai, không kèm đường dẫn).
+gồm chữ, số, gạch dưới hoặc gạch ngang) và PUBLIC_URL (địa chỉ HTTPS công khai
+của máy chủ TeleStream, không kèm đường dẫn). Bot không thể gọi localhost.
+Đặt TELEGRAM_CHAT_IDS thành danh sách ID số của các nhóm/kênh được phép, cách
+nhau bằng dấu phẩy (ví dụ: -1000000000001,-1000000000002). Không dùng link t.me
+hoặc tên người dùng. TELEGRAM_CHAT_ID vẫn dùng được nếu chưa đặt danh sách mới.
+Danh sách rỗng hoặc có ID sai sẽ tắt webhook, kể cả khi có TELEGRAM_CHAT_ID.
 Sau khi khởi động lại chọn Quản trị → Telegram → Kết nối webhook.
+Bot cần có quyền nhận bài từ từng nguồn. Một bot chỉ có một webhook đang hoạt
+động; dùng bot riêng cho Preview để tránh ghi đè webhook đang chạy. Bot nhận
+cập nhật được Telegram gửi đến, không tải lại lịch sử bài đăng từ link t.me.
 Webhook: POST /api/telegram/webhook. Mỗi cập nhật hợp lệ tạo bản nháp; nhận
 video MP4 tối đa 20 MiB hoặc tin nhắn chỉ có liên kết MP4 HTTPS trực tiếp.
-Bản nháp cần được đánh dấu Công khai và Lưu để xuất hiện trong thư viện.
+Bản nháp cần được duyệt quyền phân phối, độ tuổi và sự đồng ý trước khi chọn
+Công khai và Lưu. Chỉ cấu hình nguồn mà bạn được phép nhập nội dung.
 Trong nhóm, mọi người có thể gửi tin mà bot nhận được nên chỉ dùng kênh tin cậy.
 
 Tiêu đề: mặc định dùng tên tệp. Có thể cấu hình OPENAI_API_KEY hoặc GEMINI_API_KEY

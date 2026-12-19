@@ -591,11 +591,13 @@ async function bot() {
         (state.connected ? "Đã kết nối" : "Chưa kết nối") +
         " · " +
         state.pending +
-        ' cập nhật đang chờ</p><button id="toggle">' +
+        " cập nhật đang chờ · " +
+        state.allowedChats +
+        ' nhóm/kênh được phép</p><button id="toggle">' +
         (state.connected ? "Ngắt kết nối" : "Kết nối webhook") +
         "</button>"
       : "<p>Chưa cấu hình bot, kênh nhận tin hoặc địa chỉ webhook công khai.</p>") +
-      "<p>Gửi một liên kết MP4 HTTPS hoặc tệp MP4 tối đa 20 MB vào kênh đã chọn. Video mới được lưu dưới dạng bản nháp.</p>",
+      "<p>Bot nhận bài mới từ các nhóm/kênh được phép: một liên kết MP4 HTTPS hoặc một tệp MP4 tối đa 20 MB. Video được lưu dưới dạng bản nháp để duyệt.</p>",
   );
   if ($("#toggle"))
     $("#toggle").onclick = guard(async () => {
