@@ -76,6 +76,7 @@ async function inspect(item) {
       state: parsed.childSitemaps.length ? "sitemap_index" : "ok",
       entryCount: parsed.entryCount,
       locationCount: parsed.locations.length,
+      locations: parsed.locations,
       validHostCount,
       invalidHostCount,
       duplicateCount: duplicates,
