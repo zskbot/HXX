@@ -59,7 +59,7 @@ function allowedUrl(value: string, base?: string) {
       if (/^(utm_.*|fbclid|gclid|ref|source|campaign)$/i.test(key)) url.searchParams.delete(key);
     }
     url.searchParams.sort();
-    if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\\/+$/, "");
+    if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\/+$/, "");
     return url.toString();
   } catch { return null; }
 }
