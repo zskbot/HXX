@@ -40,3 +40,48 @@ comment on table public.hxx_admin_approval_keys is
   'Per-admin HXX approval key digests. Raw keys are never stored.';
 comment on table public.hxx_admin_approval_audit is
   'Append-only audit trail for HXX metadata approval decisions.';
+
+-- Apply catalog decision and append its audit record in one database transaction.
+create or replace function public.hxx_apply_admin_decision(
+  p_catalog_id uuid,
+  p_admin_user_id uuid,
+  p_key_id uuid,
+  p_decision text,
+  p_reason text default ''
+) returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  changed integer;
+begin
+  if p_decision not in ('approved_metadata', 'rejected') then
+    raise exception 'Invalid decision';
+  end if;
+
+  update public.hxx_source_catalog
+     set rights_status = p_decision,
+         publication_status = 'hidden',
+         playback_url = null,
+         reviewed_at = now(),
+         reviewed_by = p_admin_user_id
+   where id = p_catalog_id
+     and source_id = 'telegram-hub'
+     and rights_status = 'pending_review';
+
+  get diagnostics changed = row_count;
+  if changed <> 1 then
+    return false;
+  end if;
+
+  insert into public.hxx_admin_approval_audit
+    (admin_user_id, key_id, catalog_id, decision, reason)
+  values
+    (p_admin_user_id, p_key_id, p_catalog_id, p_decision, nullif(p_reason, ''));
+
+  return true;
+end;
+$$;
+revoke all on function public.hxx_apply_admin_decision(uuid, uuid, uuid, text, text) from public, anon, authenticated;
+grant execute on function public.hxx_apply_admin_decision(uuid, uuid, uuid, text, text) to service_role;
