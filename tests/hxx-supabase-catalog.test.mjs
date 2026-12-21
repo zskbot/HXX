@@ -320,29 +320,29 @@ const approvalMigration = await readFile(new URL(
 ), "utf8");
 
 test("private approval page uses a per-admin key and parses", () => {
-  const inline = [...approvalHtml.matchAll(/<script\\b[^>]*>(.*?)<\\/script>/gs)]
+  const inline = [...approvalHtml.matchAll(/<script\b[^>]*>(.*?)<\/script>/gs)]
     .map(match => match[1]).find(script => script.includes("hxx-admin-approval"));
   assert.ok(inline);
   assert.doesNotThrow(() => new Script(inline, { filename: "admin-approval.html" }));
   assert.match(approvalHtml, /noindex,nofollow,noarchive/);
   assert.match(approvalHtml, /x-hxx-approval-key/);
-  assert.doesNotMatch(approvalHtml, /signInWithPassword|localStorage\\.setItem|sessionStorage\\.setItem/);
+  assert.doesNotMatch(approvalHtml, /signInWithPassword|localStorage\.setItem|sessionStorage\.setItem/);
 });
 
 test("approval Edge Function stores only key digests and verifies Admin identity", () => {
-  assert.match(approvalFn, /crypto\\.subtle\\.digest\\("SHA-256"/);
-  assert.match(approvalFn, /auth\\/v1\\/admin\\/users\\//);
-  assert.match(approvalFn, /appMeta\\.role !== "admin"/);
+  assert.match(approvalFn, /crypto\.subtle\.digest\("SHA-256"/);
+  assert.match(approvalFn, /auth\/v1\/admin\/users\//);
+  assert.match(approvalFn, /appMeta\.role !== "admin"/);
   assert.match(approvalFn, /HXX_APPROVAL_BOOTSTRAP_SECRET/);
   assert.match(approvalFn, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.doesNotMatch(approvalFn, /const URL =/);
 });
 
 test("approval decisions remain hidden and are audited transactionally", () => {
-  assert.match(approvalFn, /rpc\\/hxx_apply_admin_decision/);
+  assert.match(approvalFn, /rpc\/hxx_apply_admin_decision/);
   assert.match(approvalMigration, /enable row level security/);
   assert.match(approvalMigration, /from anon, authenticated/);
   assert.match(approvalMigration, /publication_status = 'hidden'/);
   assert.match(approvalMigration, /playback_url = null/);
-  assert.match(approvalMigration, /insert into public\\.hxx_admin_approval_audit/);
+  assert.match(approvalMigration, /insert into public\.hxx_admin_approval_audit/);
 });
