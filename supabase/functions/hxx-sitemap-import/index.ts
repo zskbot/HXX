@@ -183,7 +183,7 @@ async function parseEntry(node: Element, sitemapUrl: string) {
     canonicalUrl = fallback.canonicalUrl || pageUrl;
     viewsRaw = viewsRaw || fallback.views || 0;
     tags = [...new Set([...tags, ...(fallback.tags || [])])].slice(0, 30);
-    if (isBlocked(title, tags) || !title) return null;
+    if (isBlocked(title, tags)) return null;
     if (fallback.duration && !(durationRaw > 0)) {
       // use the page duration only when the sitemap does not provide one
     }
@@ -194,7 +194,7 @@ async function parseEntry(node: Element, sitemapUrl: string) {
     const finalDuration = durationRaw > 0 ? Math.floor(durationRaw) : fallback.duration;
     return buildRecord({ pageUrl, canonicalUrl, sitemapUrl, title, description, poster, publication: publication || fallback.published, duration: finalDuration, viewsRaw, tags, completeness });
   }
-  if (isBlocked(title, tags) || !title) return null;
+  if (isBlocked(title, tags)) return null;
   return buildRecord({ pageUrl, canonicalUrl, sitemapUrl, title, description, poster, publication, duration: durationRaw > 0 ? Math.floor(durationRaw) : null, viewsRaw, tags, completeness });
 }
 
