@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const BOOTSTRAP = Deno.env.get("HXX_APPROVAL_BOOTSTRAP_SECRET") ?? "";
 const cors = {
@@ -22,7 +22,7 @@ function randomKey() {
   return "hxxa_" + [...bytes].map(v => v.toString(16).padStart(2, "0")).join("");
 }
 async function db(path: string, init: RequestInit = {}) {
-  const r = await fetch(URL + "/rest/v1/" + path, {
+  const r = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
     ...init,
     headers: {
       apikey: SERVICE,
@@ -54,7 +54,7 @@ function safeText(v: unknown, max: number) { return String(v ?? "").trim().slice
 
 Deno.serve(async req => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (!URL || !SERVICE) return reply({ error: "Approval service is not configured." }, 503);
+  if (!SUPABASE_URL || !SERVICE) return reply({ error: "Approval service is not configured." }, 503);
   try {
     const body = req.method === "POST" ? await req.clone().json().catch(() => ({})) : {};
     const action = String(body.action ?? "");
@@ -113,18 +113,14 @@ Deno.serve(async req => {
     const patch = action === "reject"
       ? { rights_status: "rejected", publication_status: "hidden", playback_url: null, reviewed_at: new Date().toISOString(), reviewed_by: key.admin_user_id }
       : { rights_status: "approved_metadata", publication_status: "hidden", playback_url: null, reviewed_at: new Date().toISOString(), reviewed_by: key.admin_user_id };
-    const updated = await db("hxx_source_catalog?id=eq." + encodeURIComponent(id) + "&source_id=eq.telegram-hub&rights_status=eq.pending_review", {
-      method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch),
-    });
-    if (!Array.isArray(updated.data) || updated.data.length !== 1)
-      return reply({ error: "Bản ghi không còn chờ duyệt hoặc không tồn tại." }, 409);
-    await db("hxx_admin_approval_audit", {
-      method: "POST", headers: { Prefer: "return=minimal" },
+    const applied = await db("rpc/hxx_apply_admin_decision", {
+      method: "POST", headers: { Prefer: "return=representation" },
       body: JSON.stringify({
-        admin_user_id: key.admin_user_id, key_id: key.id, catalog_id: id,
-        decision: action === "reject" ? "rejected" : "approved_metadata", reason,
+        p_catalog_id: id, p_admin_user_id: key.admin_user_id, p_key_id: key.id,
+        p_decision: action === "reject" ? "rejected" : "approved_metadata", p_reason: reason,
       }),
     });
+    if (applied.data !== true) return reply({ error: "Bản ghi không còn chờ duyệt hoặc không tồn tại." }, 409);
     return reply({ ok: true, id, decision: action });
   } catch (error) {
     return reply({ error: error instanceof Error ? error.message : "Lỗi máy chủ." }, 500);
