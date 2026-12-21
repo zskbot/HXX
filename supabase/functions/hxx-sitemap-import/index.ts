@@ -48,12 +48,18 @@ function allowedUrl(value: string, base?: string) {
   try {
     const url = base ? new URL(value, base) : new URL(value);
     const host = url.hostname.toLowerCase();
-    if (url.protocol !== "https:" || !(host === SOURCE_HOST || host.endsWith("." + SOURCE_HOST))) return null;
+    if (url.protocol !== "https:" || url.username || url.password ||
+        !(host === SOURCE_HOST || host.endsWith("." + SOURCE_HOST))) return null;
+    // Stable identity for source_id + external_id: ignore fragments and
+    // tracking parameters, normalize host/default port/path and query order.
+    url.hostname = host;
+    url.port = "";
     url.hash = "";
     for (const key of [...url.searchParams.keys()]) {
-      if (/^(utm_|fbclid$|gclid$|ref$)/i.test(key)) url.searchParams.delete(key);
+      if (/^(utm_.*|fbclid|gclid|ref|source|campaign)$/i.test(key)) url.searchParams.delete(key);
     }
     url.searchParams.sort();
+    if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\\/+$/, "");
     return url.toString();
   } catch { return null; }
 }
