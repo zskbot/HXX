@@ -106,7 +106,7 @@ Deno.serve(async req => {
       const offset = Math.max(0, Math.min(100000, Number(url.searchParams.get("offset") ?? 0) || 0));
       const limit = 30;
       const result = await db(
-        "hxx_source_catalog?select=id,title,description,category,duration_seconds,rights_holder,license_reference,rights_evidence_url,rights_expires_at,performer_age_verified,performer_consent_verified,created_at&source_id=eq.telegram-hub&rights_status=eq.pending_review&order=created_at.desc&limit=" + limit,
+        "hxx_source_catalog?select=id,source_id,title,description,category,duration_seconds,rights_holder,license_reference,rights_evidence_url,rights_expires_at,performer_age_verified,performer_consent_verified,created_at&source_id=in.(telegram-hub,external-sitemap-3lg7zcu3)&rights_status=eq.pending_review&order=created_at.desc&limit=" + limit,
         { headers: { Prefer: "count=exact", Range: offset + "-" + (offset + limit - 1) } },
       );
       const range = result.response.headers.get("content-range") ?? "";
