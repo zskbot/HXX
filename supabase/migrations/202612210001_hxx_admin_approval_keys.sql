@@ -67,7 +67,7 @@ begin
          reviewed_at = now(),
          reviewed_by = p_admin_user_id
    where id = p_catalog_id
-     and source_id = 'telegram-hub'
+     and source_id in ('telegram-hub', 'external-sitemap-3lg7zcu3')
      and rights_status = 'pending_review';
 
   get diagnostics changed = row_count;
