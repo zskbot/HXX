@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<title>HXX — Approval Center</title>
+<style>
+:root{color-scheme:dark;--bg:#050505;--panel:#0b0b0b;--line:#303030;--text:#f5f5f5;--muted:#999;--warn:#b99a52}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,sans-serif}
+header{position:sticky;top:0;z-index:2;background:#050505;border-bottom:1px solid var(--line);padding:14px 16px}
+.wrap{width:min(100%,920px);margin:auto}.brand{font-size:11px;letter-spacing:.2em;color:var(--muted)}h1{font-size:22px;margin:4px 0}h2{font-size:16px;margin:0 0 8px}p,.muted{color:var(--muted)}
+main{padding:16px}.panel,.item{border:1px solid var(--line);background:var(--panel);padding:14px;margin-bottom:12px}
+input,textarea,button{font:inherit;border-radius:0}input,textarea{width:100%;background:#050505;border:1px solid #444;color:var(--text);padding:11px;margin:6px 0 10px}
+textarea{min-height:72px;resize:vertical}button{background:#111;border:1px solid #777;color:white;padding:10px 13px;cursor:pointer;margin:4px 6px 4px 0}button:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row button{flex:1}.status{padding:8px 0;color:var(--muted)}.item h2{overflow-wrap:anywhere}.meta{font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}.desc{white-space:pre-wrap;overflow-wrap:anywhere;color:#ccc;margin:8px 0}.danger{border-color:#855050}.hidden{display:none!important}.key{font-family:ui-monospace,monospace;font-size:12px;overflow-wrap:anywhere}.pager{display:flex;justify-content:space-between;align-items:center}.warning{border-left:2px solid var(--warn);padding:8px 10px;color:#d8c79d;background:#151208}
+</style></head>
+<body>
+<header><div class="wrap"><div class="brand">HXX / PRIVATE ADMIN</div><h1>Approval Center</h1><p>Truy cập nội bộ · Không hiển thị trong điều hướng công khai</p></div></header>
+<main class="wrap">
+<section id="gate" class="panel"><h2>Admin approval key</h2><p>Nhập key riêng được cấp cho tài khoản quản trị của bạn. Key không được lưu trong trình duyệt.</p><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="hxxa_…"><button id="connect">Xác thực</button><div id="gateStatus" class="status" role="status"></div></section>
+<section id="app" class="hidden">
+<div class="panel"><div class="row"><strong id="identity">Admin đã xác thực</strong><button id="logout">Ngắt phiên</button><button id="reload">Tải lại</button></div><p class="warning">Chỉ duyệt metadata. Mọi quyết định giữ publication_status = hidden và playback_url = null. Không bật phát video.</p></div>
+<div id="status" class="status"></div><section id="items"></section>
+<div class="pager"><button id="prev" disabled>Trước</button><span id="page" class="status"></span><button id="next" disabled>Tiếp</button></div>
+</section>
+</main>
+<script>
+const API="https://sidvcjgfdnmspvwwalmj.supabase.co/functions/v1/hxx-admin-approval";
+const $=id=>document.getElementById(id);let approvalKey="",offset=0,total=0,limit=30,hasMore=false,busy=false;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function call(path="",options={}){const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json","x-hxx-approval-key":approvalKey,...(options.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"HTTP "+r.status);return d}
+async function load(next=offset){if(busy)return;busy=true;$("status").textContent="Đang tải hàng chờ…";try{const d=await call("?offset="+next);const rows=d.items||[];offset=next;total=Number(d.total)||0;limit=Number(d.limit)||30;hasMore=!!d.has_more;$("items").innerHTML=rows.length?rows.map(v=>'<article class="item" data-id="'+esc(v.id)+'"><h2>'+esc(v.title||"Chưa có tiêu đề")+'</h2><div class="meta"><span>'+esc(v.category||"Chưa phân loại")+'</span><span>'+esc(v.created_at||"")+'</span><span>'+esc(v.rights_holder||"Chưa có chủ sở hữu quyền")+'</span></div><div class="desc">'+esc(v.description||"Chưa có mô tả")+'</div><div class="desc">Giấy phép: '+esc(v.license_reference||"Chưa có")+' · Bằng chứng: '+esc(v.rights_evidence_url||"Chưa có")+'</div><textarea aria-label="Lý do từ chối" placeholder="Lý do từ chối (bắt buộc khi Reject)"></textarea><div class="row"><button data-action="approve">Duyệt metadata</button><button class="danger" data-action="reject">Từ chối</button></div></article>').join(""):'<div class="panel">Không có yêu cầu chờ duyệt.</div>';$("status").textContent=total+" yêu cầu · "+rows.length+" bản ghi ở trang này.";$("page").textContent=(Math.floor(offset/limit)+1)+" / "+Math.max(1,Math.ceil(total/limit));$("prev").disabled=offset===0;$("next").disabled=!hasMore}catch(e){$("status").textContent=e.message;$("items").innerHTML=""}finally{busy=false}}
+$("connect").onclick=async()=>{const k=$("key").value.trim();if(!/^hxxa_[a-f0-9]{64}$/.test(k)){$("gateStatus").textContent="Định dạng key không hợp lệ.";return}approvalKey=k;$("gateStatus").textContent="Đang xác thực…";try{await load(0);$("gate").classList.add("hidden");$("app").classList.remove("hidden")}catch(e){approvalKey="";$("gateStatus").textContent=e.message}};
+$("logout").onclick=()=>{approvalKey="";$("key").value="";$("app").classList.add("hidden");$("gate").classList.remove("hidden");$("gateStatus").textContent="Đã ngắt phiên."};
+$("reload").onclick=()=>load();$("prev").onclick=()=>load(Math.max(0,offset-limit));$("next").onclick=()=>load(offset+limit);
+$("items").onclick=async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const card=b.closest("[data-id]");const action=b.dataset.action;const reason=card.querySelector("textarea").value.trim();if(action==="reject"&&!reason){alert("Nhập lý do từ chối.");return}if(!confirm(action==="approve"?"Duyệt metadata và giữ ẩn nội dung?":"Từ chối yêu cầu này?"))return;card.querySelectorAll("button").forEach(x=>x.disabled=true);try{await call("",{method:"POST",body:JSON.stringify({action:action==="approve"?"approve_metadata":"reject",id:card.dataset.id,reason})});await load(offset)}catch(err){alert(err.message);card.querySelectorAll("button").forEach(x=>x.disabled=false)}};
+</script></body></html>
