@@ -1,6 +1,12 @@
 name: HXX sitemap inventory audit
 
 on:
+  push:
+    branches: [feat/hxx-admin-metadata-preview]
+    paths:
+      - "scripts/audit-hxx-sitemaps.mjs"
+      - ".github/workflows/hxx-sitemap-audit.yml"
+      - "supabase/functions/hxx-sitemap-import/index.ts"
   pull_request:
     branches: [main]
     paths:
