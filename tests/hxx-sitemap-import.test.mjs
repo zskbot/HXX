@@ -29,3 +29,20 @@ test("sitemap URL host allowlist and unsafe-content filter remain enforced", () 
   assert.match(importer, /function isBlocked\(title: string, tags: string\[\]\)/);
   assert.match(importer, /if \(isBlocked\(title, tags\)\) return null/);
 });
+
+test("URL identity is normalized before source_id + external_id deduplication", () => {
+  assert.match(importer, /url\.hostname = host/);
+  assert.match(importer, /url\.port = ""/);
+  assert.match(importer, /url\.pathname = url\.pathname\.replace/);
+  assert.match(importer, /url\.searchParams\.sort\(\)/);
+  assert.match(importer, /on_conflict=source_id,external_id/);
+  assert.match(importer, /resolution=ignore-duplicates/);
+});
+
+test("the importer stores cover metadata only and never reads a playback source", () => {
+  assert.match(importer, /poster_url: input\.poster/);
+  assert.match(importer, /posterAttr/);
+  assert.match(importer, /never read\/store the video element's src/);
+  assert.match(importer, /playback_url: null/);
+  assert.doesNotMatch(importer, /querySelector\(["']video[^"']*src|\.getAttribute\(["']src["']\)/i);
+});
