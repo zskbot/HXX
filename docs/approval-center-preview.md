@@ -15,7 +15,7 @@ This change adds source-only implementation for a private, per-admin approval-ke
 5. Keep the bootstrap secret out of Git, browser bundles, and logs; rotate/remove it after provisioning. Revoke keys with `revoke_key`.
 
 ## Safety
-- Approval action is metadata-only: `publication_status=hidden`, `playback_url=null`.
+- Approval action is metadata-only: `publication_status=hidden`, `playback_url=null`. The decision and audit insert are performed in one database transaction.
 - No stream approval, playback creation, poster fetch, or public catalog publication.
 - The portal is not linked from public navigation. noindex/nofollow is defense-in-depth, not access control.
 - Never put Supabase service-role/secret keys in the browser.
