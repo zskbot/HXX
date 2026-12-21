@@ -39,3 +39,5 @@ jobs:
           node --check /tmp/hxx-inline.js
       - name: Run catalog contract tests
         run: node --test tests/hxx-supabase-catalog.test.mjs
+      - name: Run sitemap importer contract tests
+        run: node --test tests/hxx-sitemap-import.test.mjs
