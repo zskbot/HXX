@@ -110,9 +110,6 @@ Deno.serve(async req => {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return reply({ error: "Catalog ID không hợp lệ." }, 400);
     const reason = safeText(body.reason, 1000);
     if (action === "reject" && !reason) return reply({ error: "Cần nhập lý do từ chối." }, 400);
-    const patch = action === "reject"
-      ? { rights_status: "rejected", publication_status: "hidden", playback_url: null, reviewed_at: new Date().toISOString(), reviewed_by: key.admin_user_id }
-      : { rights_status: "approved_metadata", publication_status: "hidden", playback_url: null, reviewed_at: new Date().toISOString(), reviewed_by: key.admin_user_id };
     const applied = await db("rpc/hxx_apply_admin_decision", {
       method: "POST", headers: { Prefer: "return=representation" },
       body: JSON.stringify({
