@@ -1,0 +1,36 @@
+name: HXX sitemap inventory audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/audit-hxx-sitemaps.mjs"
+      - ".github/workflows/hxx-sitemap-audit.yml"
+      - "supabase/functions/hxx-sitemap-import/index.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Count all 16 sitemap inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Fetch and count sitemap entries
+        run: node scripts/audit-hxx-sitemaps.mjs --out=artifacts/hxx-sitemap-audit.json
+      - name: Upload inventory report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hxx-sitemap-inventory
+          path: artifacts/hxx-sitemap-audit.json
+          if-no-files-found: warn
+          retention-days: 7
