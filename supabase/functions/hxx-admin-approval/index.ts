@@ -4,7 +4,7 @@ const URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const BOOTSTRAP = Deno.env.get("HXX_APPROVAL_BOOTSTRAP_SECRET") ?? "";
 const cors = {
-  "Access-Control-Allow-Origin": "same-origin",
+  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-hxx-approval-key, x-hxx-bootstrap-secret",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Content-Type": "application/json; charset=utf-8",
