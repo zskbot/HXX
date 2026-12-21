@@ -5,7 +5,7 @@ This change adds source-only implementation for a private, per-admin approval-ke
 ## Files
 - `admin-approval.html`: noindex/nofollow private approval UI. The key stays in page memory only.
 - `supabase/functions/hxx-admin-approval/index.ts`: validates SHA-256 key digests, lists pending metadata, allows metadata-only approval or rejection, and appends an audit event.
-- `supabase/migrations/202612210001_hxx_admin_approval_keys.sql`: private key and audit tables with RLS and no anon/authenticated grants.
+- `supabase/migrations/202612210001_hxx_admin_approval_keys.sql`: RLS-protected key and audit tables in the public schema (no anon/authenticated grants) with RLS and no anon/authenticated grants.
 
 ## Required secure setup (not performed)
 1. Apply the migration to an isolated Supabase Preview project, never Production.
