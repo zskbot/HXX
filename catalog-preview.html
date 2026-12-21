@@ -58,7 +58,7 @@ async function load(requestOffset=offset){
   $("count").textContent=total.toLocaleString("vi-VN")+" metadata trong hàng chờ quyền; trang hiện tại "+items.length+" bản ghi.";
   $("page").textContent=(Math.floor(requestOffset/limit)+1)+" / "+Math.max(1,Math.ceil(total/limit));
   offset=requestOffset;hasMore=d.has_more;
- }catch(e){$("list").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("count").textContent="Không thể tải metadata."}
+ }catch(e){items=[];hasMore=false;$("list").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("count").textContent="Không thể tải metadata."}
  finally{$("prev").disabled=offset<=0;$("next").disabled=!hasMore;busy=false}
 }
 function render(){
