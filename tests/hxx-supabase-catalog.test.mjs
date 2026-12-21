@@ -346,3 +346,22 @@ test("approval decisions remain hidden and are audited transactionally", () => {
   assert.match(approvalMigration, /playback_url = null/);
   assert.match(approvalMigration, /insert into public\.hxx_admin_approval_audit/);
 });
+
+
+const sitemapImporter = await readFile(new URL(
+  "../supabase/functions/hxx-sitemap-import/index.ts", import.meta.url,
+), "utf8");
+
+test("sitemap importer covers all 15 video shards in bounded batches", () => {
+  assert.match(sitemapImporter, /Array\\.from\\(\\{ length: 15 \\}/);
+  assert.match(sitemapImporter, /const batchSize = 250/);
+  assert.match(sitemapImporter, /parsed\\.urls\\.slice\\(urlOffset, urlOffset \\+ batchSize\\)/);
+});
+
+test("safe sitemap entries without page titles remain in the hidden review queue", () => {
+  assert.match(sitemapImporter, /title: \\(input\\.title \\|\\| titleFromUrl\\(input\\.pageUrl\\)\\)/);
+  assert.doesNotMatch(sitemapImporter, /isBlocked\\(title, tags\\) \\|\\| !title/);
+  assert.match(sitemapImporter, /rights_status: "pending_review"/);
+  assert.match(sitemapImporter, /publication_status: "hidden"/);
+  assert.match(sitemapImporter, /playback_url: null/);
+});
