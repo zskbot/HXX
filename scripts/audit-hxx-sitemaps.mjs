@@ -123,7 +123,7 @@ const report = {
   note: "This audit reads sitemap XML only. It does not fetch media, import records, change database rows, approve rights, publish videos, or enable playback.",
 };
 // Keep URL arrays out of the artifact; only counts and per-shard status are needed.
-for (const item of report.videoShardResults) delete item.locations;
+for (const item of results) delete item.locations;
 const out = resolve(process.argv.find((arg) => arg.startsWith("--out="))?.slice(6) || "artifacts/hxx-sitemap-audit.json");
 await mkdir(dirname(out), { recursive: true });
 await writeFile(out, JSON.stringify(report, null, 2) + "\n");
