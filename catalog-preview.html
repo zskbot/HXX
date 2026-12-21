@@ -34,7 +34,7 @@ const FN=SUPABASE_URL+"/functions/v1/hxx-catalog-review";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let token="",offset=0,total=0,limit=50,items=[],busy=false;
+let token="",offset=0,total=0,limit=50,items=[],hasMore=false,busy=false;
 async function auth(){
  const {data,error}=await db.auth.getSession(),user=data.session?.user;
  token=data.session?.access_token||"";
@@ -44,30 +44,30 @@ async function auth(){
  $("auth").textContent="Đã xác thực quản trị. Quyền truy cập chỉ đọc.";
  return true;
 }
-async function load(){
+async function load(requestOffset=offset){
  if(busy)return;busy=true;
  $("list").innerHTML='<div class="empty">Đang tải metadata…</div>';
  try{
   if(!token&&!await auth())throw new Error("Không có phiên quản trị hợp lệ.");
-  const r=await fetch(FN+"?offset="+offset,{method:"GET",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+token,Accept:"application/json"},cache:"no-store"});
+  const r=await fetch(FN+"?offset="+requestOffset,{method:"GET",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+token,Accept:"application/json"},cache:"no-store"});
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
   items=Array.isArray(d.items)?d.items:[];
   total=Number(d.total)||0;limit=Number(d.limit)||50;
   render();
   $("count").textContent=total.toLocaleString("vi-VN")+" metadata trong hàng chờ quyền; trang hiện tại "+items.length+" bản ghi.";
-  $("page").textContent=(Math.floor(offset/limit)+1)+" / "+Math.max(1,Math.ceil(total/limit));
-  $("prev").disabled=offset<=0;$("next").disabled=!d.has_more;
- }catch(e){$("list").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("count").textContent="Không thể tải metadata.";$("prev").disabled=$("next").disabled=true}
- finally{busy=false}
+  $("page").textContent=(Math.floor(requestOffset/limit)+1)+" / "+Math.max(1,Math.ceil(total/limit));
+  offset=requestOffset;hasMore=d.has_more;
+ }catch(e){$("list").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("count").textContent="Không thể tải metadata."}
+ finally{$("prev").disabled=offset<=0;$("next").disabled=!hasMore;busy=false}
 }
 function render(){
  const q=$("q").value.trim().toLocaleLowerCase("vi");
  const rows=items.filter(v=>[v.title,v.description,v.category].join(" ").toLocaleLowerCase("vi").includes(q));
  $("list").innerHTML=rows.length?rows.map(v=>'<article class="item"><h2>'+esc(v.title||"Chưa có tiêu đề")+'</h2><div class="meta"><span class="tag">'+esc(v.category||"Chưa phân loại")+'</span><span>'+((Number(v.duration_seconds)||0)?Math.floor(v.duration_seconds/60)+" phút "+(v.duration_seconds%60)+" giây":"Chưa rõ thời lượng")+'</span><span>'+esc(v.created_at||"")+'</span></div><div class="desc">'+esc(v.description||"Chưa có mô tả.")+'</div></article>').join(""):'<div class="empty">Không có metadata phù hợp trên trang hiện tại.</div>';
 }
-$("prev").onclick=()=>{offset=Math.max(0,offset-limit);load()};
-$("next").onclick=()=>{offset+=limit;load()};
+$("prev").onclick=()=>{if(busy)return;load(Math.max(0,offset-limit))};
+$("next").onclick=()=>{if(busy)return;load(offset+limit)};
 $("reload").onclick=()=>load();
 $("q").oninput=render;
 (async()=>{if(await auth()){$("q").disabled=false;$("reload").disabled=false;await load()}else{$("list").innerHTML='<div class="empty">Nội dung chỉ dành cho quản trị viên đã đăng nhập.</div>'}})();
