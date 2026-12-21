@@ -64,6 +64,16 @@ Deno.serve(async req => {
       if (action === "issue_key") {
         const adminUserId = safeText(body.admin_user_id, 80);
         if (!/^[0-9a-f-]{36}$/i.test(adminUserId)) return reply({ error: "Admin user ID không hợp lệ." }, 400);
+        const adminResponse = await fetch(
+          SUPABASE_URL + "/auth/v1/admin/users/" + encodeURIComponent(adminUserId),
+          { headers: { apikey: SERVICE, Authorization: "Bearer " + SERVICE } },
+        );
+        if (!adminResponse.ok) return reply({ error: "Không xác minh được tài khoản quản trị đích." }, 403);
+        const adminRecord = await adminResponse.json();
+        const appMeta = adminRecord.app_metadata ?? {};
+        if (appMeta.role !== "admin" && !(Array.isArray(appMeta.roles) && appMeta.roles.includes("admin"))) {
+          return reply({ error: "Chỉ tài khoản có quyền admin trong app_metadata mới được cấp approval key." }, 403);
+        }
         const raw = randomKey();
         const expiresAt = body.expires_at ? new Date(String(body.expires_at)) : null;
         if (expiresAt && (!Number.isFinite(expiresAt.getTime()) || expiresAt.getTime() <= Date.now()))
