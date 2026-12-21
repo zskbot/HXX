@@ -366,3 +366,34 @@ test("safe sitemap entries without page titles remain in the hidden review queue
   assert.ok(sitemapImporter.includes('publication_status: "hidden"'));
   assert.ok(sitemapImporter.includes("playback_url: null"));
 });
+
+
+const sitemapAudit = await readFile(new URL("../scripts/audit-hxx-sitemaps.mjs", import.meta.url), "utf8");
+const approvalPage = await readFile(new URL("../admin-approval.html", import.meta.url), "utf8");
+const approvalFunction = await readFile(new URL(
+  "../supabase/functions/hxx-admin-approval/index.ts", import.meta.url,
+), "utf8");
+const approvalKeysMigration = await readFile(new URL(
+  "../supabase/migrations/202612210001_hxx_admin_approval_keys.sql", import.meta.url,
+), "utf8");
+
+test("sitemap inventory covers pages.xml and all 15 video shards", () => {
+  assert.match(sitemapAudit, /name: "pages\.xml"/);
+  assert.match(sitemapAudit, /length: 15/);
+  assert.match(sitemapAudit, /videoEntryCount/);
+  assert.match(sitemapAudit, /uniqueVideoLocations/);
+  assert.match(sitemapAudit, /duplicateCount/);
+});
+
+test("private approval queue includes Telegram Hub and sitemap records only", () => {
+  assert.match(approvalFunction, /source_id=in\.\(telegram-hub,external-sitemap-3lg7zcu3\)/);
+  assert.match(approvalKeysMigration, /source_id in \('telegram-hub', 'external-sitemap-3lg7zcu3'\)/);
+  assert.match(approvalPage, /Nguồn:/);
+  assert.doesNotMatch(approvalFunction, /source_id=eq\.telegram-hub/);
+});
+
+test("metadata approval cannot publish or enable playback", () => {
+  assert.match(approvalKeysMigration, /publication_status = 'hidden'/);
+  assert.match(approvalKeysMigration, /playback_url = null/);
+  assert.match(approvalFunction, /approve_metadata/);
+});
