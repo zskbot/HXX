@@ -1,0 +1,41 @@
+name: HXX sitemap inventory audit
+
+on:
+  push:
+    branches: [feat/hxx-admin-metadata-preview]
+    paths:
+      - "scripts/audit-hxx-sitemaps.mjs"
+      - ".github/workflows/hxx-sitemap-audit.yml"
+      - "supabase/functions/hxx-sitemap-import/index.ts"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/audit-hxx-sitemaps.mjs"
+      - ".github/workflows/hxx-sitemap-audit.yml"
+      - "supabase/functions/hxx-sitemap-import/index.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Count all 16 sitemap inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source without third-party actions
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          git init .
+          git remote add origin "https://github.com/${REPOSITORY}.git"
+          git fetch --depth=1 origin "${COMMIT}"
+          git checkout --detach FETCH_HEAD
+      - name: Verify runtime
+        run: node --version
+      - name: Fetch and count sitemap entries
+        run: |
+          node scripts/audit-hxx-sitemaps.mjs --out=artifacts/hxx-sitemap-audit.json
+          cat artifacts/hxx-sitemap-audit.json

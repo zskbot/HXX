@@ -48,12 +48,18 @@ function allowedUrl(value: string, base?: string) {
   try {
     const url = base ? new URL(value, base) : new URL(value);
     const host = url.hostname.toLowerCase();
-    if (url.protocol !== "https:" || !(host === SOURCE_HOST || host.endsWith("." + SOURCE_HOST))) return null;
+    if (url.protocol !== "https:" || url.username || url.password ||
+        !(host === SOURCE_HOST || host.endsWith("." + SOURCE_HOST))) return null;
+    // Stable identity for source_id + external_id: ignore fragments and
+    // tracking parameters, normalize host/default port/path and query order.
+    url.hostname = host;
+    url.port = "";
     url.hash = "";
     for (const key of [...url.searchParams.keys()]) {
-      if (/^(utm_|fbclid$|gclid$|ref$)/i.test(key)) url.searchParams.delete(key);
+      if (/^(utm_.*|fbclid|gclid|ref|source|campaign)$/i.test(key)) url.searchParams.delete(key);
     }
     url.searchParams.sort();
+    if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\/+$/, "");
     return url.toString();
   } catch { return null; }
 }
@@ -183,7 +189,7 @@ async function parseEntry(node: Element, sitemapUrl: string) {
     canonicalUrl = fallback.canonicalUrl || pageUrl;
     viewsRaw = viewsRaw || fallback.views || 0;
     tags = [...new Set([...tags, ...(fallback.tags || [])])].slice(0, 30);
-    if (isBlocked(title, tags) || !title) return null;
+    if (isBlocked(title, tags)) return null;
     if (fallback.duration && !(durationRaw > 0)) {
       // use the page duration only when the sitemap does not provide one
     }
@@ -194,7 +200,7 @@ async function parseEntry(node: Element, sitemapUrl: string) {
     const finalDuration = durationRaw > 0 ? Math.floor(durationRaw) : fallback.duration;
     return buildRecord({ pageUrl, canonicalUrl, sitemapUrl, title, description, poster, publication: publication || fallback.published, duration: finalDuration, viewsRaw, tags, completeness });
   }
-  if (isBlocked(title, tags) || !title) return null;
+  if (isBlocked(title, tags)) return null;
   return buildRecord({ pageUrl, canonicalUrl, sitemapUrl, title, description, poster, publication, duration: durationRaw > 0 ? Math.floor(durationRaw) : null, viewsRaw, tags, completeness });
 }
 

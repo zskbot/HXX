@@ -338,7 +338,10 @@ body.lock{overflow:hidden}
 <script>
 const SUPABASE_URL="https://sidvcjgfdnmspvwwalmj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_DC2DlHqL1IrX53aebN4rAg_sRr_EwIp";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const staticPages=document.documentElement.hasAttribute("data-hxx-static");
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,staticPages?{
+ auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
+}:undefined);
 const el=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const tabs=["Mới nhất","Thịnh hành","Phổ biến"];
@@ -356,11 +359,11 @@ function setAuthMode(m){
  form.querySelectorAll(".regonly").forEach(x=>{x.hidden=!reg;x.querySelectorAll("input").forEach(i=>i.disabled=!reg)});
  el("remember").hidden=reg;setMessage("");el("pw").autocomplete=reg?"new-password":"current-password";
 }
-function openModal(m){lastFocus=document.activeElement;setAuthMode(m);modal.hidden=false;document.body.classList.add("lock");el("em").focus()}
+function openModal(m){if(staticPages)return;lastFocus=document.activeElement;setAuthMode(m);modal.hidden=false;document.body.classList.add("lock");el("em").focus()}
 function closeModal(){modal.hidden=true;document.body.classList.remove("lock");form.reset();setMessage("");if(lastFocus?.focus)lastFocus.focus()}
 function isAdminUser(){return currentUser?.app_metadata?.role==="admin"||(Array.isArray(currentUser?.app_metadata?.roles)&&currentUser.app_metadata.roles.includes("admin"));}
 function renderUser(){
- el("guest").hidden=!!currentUser;el("userbox").hidden=!currentUser;
+ el("guest").hidden=staticPages||!!currentUser;el("userbox").hidden=!currentUser;
  el("openSyncAdmin").hidden=!isAdminUser();
  if(currentUser)el("uBtn").textContent=((currentUser.user_metadata?.display_name)||currentUser.email?.split("@")[0]||"Tài khoản")+" ▾";
 }
@@ -652,7 +655,7 @@ el("tLogin").onclick=()=>setAuthMode("login");el("tReg").onclick=()=>setAuthMode
 el("mclose").onclick=closeModal;modal.addEventListener("mousedown",e=>{if(e.target===modal)closeModal()});
 el("pwt").onclick=()=>{const show=el("pw").type==="password";el("pw").type=show?"text":"password";el("pw2").type=el("pw").type;el("pwt").textContent=show?"Ẩn":"Hiện"};
 form.addEventListener("submit",async e=>{
- e.preventDefault();setMessage("Đang xử lý…");
+ e.preventDefault();if(staticPages)return;setMessage("Đang xử lý…");
  const email=el("em").value.trim(),password=el("pw").value;
  if(!/^\S+@\S+\.\S+$/.test(email)){setMessage("Email chưa đúng định dạng.");return}
  if(password.length<8){setMessage("Mật khẩu cần ít nhất 8 ký tự.");return}
@@ -682,8 +685,14 @@ function setZoom(on){if(on){if(pl.requestFullscreen&&document.fullscreenEnabled)
 zb.onclick=e=>{e.stopPropagation();setZoom(!isZoom())};pl.addEventListener("dblclick",()=>setZoom(!isZoom()));document.addEventListener("fullscreenchange",upd);
 addEventListener("keydown",e=>{if(detailEl.hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="f"||e.key==="F")setZoom(!isZoom());if(e.key==="Escape"&&overlay)overlayOff()});
 addEventListener("hashchange",route);
-db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;renderUser();if(location.hash==="#admin")route()});
-(async()=>{await refreshSession();void loadEditorialContent();await loadVideos();setupSearch();route()})();
+if(!staticPages)db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;renderUser();if(location.hash==="#admin")route()});
+(async()=>{
+ if(staticPages){
+  renderUser();el("editorialBanners").hidden=true;
+  document.querySelectorAll('a[href="/admin-sync.html"]').forEach(link=>{link.hidden=true});
+ }else{await refreshSession();void loadEditorialContent()}
+ await loadVideos();setupSearch();route();
+})();
 </script>
 </body>
 </html>
